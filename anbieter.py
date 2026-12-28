@@ -1,71 +1,60 @@
-"""Liste der Gratis-Anbieter. Reine Bezahldienste gehören hier nicht hinein.
+"""Liste der Gratis-Anbieter, deren kostenloses Postfach IMAP und SMTP erlaubt.
 
 gb      kostenloser E-Mail-Speicher in GB, None = keine verlässliche Angabe gefunden
+imap    "ja" = vom Anbieter selbst oder von Mozilla beschrieben,
+        "vermutlich" = Server antwortet, fremde Anleitungen nennen keine Bezahlpflicht
+telefon "nein" = Anmeldeformular fragt nicht danach, "ja" = wird verlangt,
+        "evtl" = kann verlangt werden, None = nicht herausgefunden
 weg     Abfrageart aus pruefer.WEGE
 gruppe  Domains mit gemeinsamem Server, sie werden nacheinander geprüft
 """
 
 
-def _a(domains, gb, link, weg="smtp", hinweis="", regel=None):
+def _a(domains, gb, imap, telefon, link, weg="smtp", hinweis="", regel=None):
     domains = domains.split()
-    return [{"domain": d, "gb": gb, "link": link, "weg": weg, "gruppe": domains[0],
-             "hinweis": hinweis, "regel": regel} for d in domains]
+    return [{"domain": d, "gb": gb, "imap": imap, "telefon": telefon, "link": link, "weg": weg,
+             "gruppe": domains[0], "hinweis": hinweis, "regel": regel} for d in domains]
 
 
 GMAIL = (r"(?=.{6,30}$)[a-z0-9]+(\.[a-z0-9]+)*", "6 bis 30 Zeichen, nur Buchstaben, Ziffern und Punkte")
 LIBERO = (r".{6,20}", "6 bis 20 Zeichen")
 NETEASE = (r"[a-z][a-z0-9_]{5,17}", "6 bis 18 Zeichen, beginnt mit einem Buchstaben")
-RU = "russischer Anbieter, oft Handynummer nötig"
-UA = "ukrainischer Anbieter"
 CN = "chinesischer Anbieter, meist Handynummer aus China nötig"
+JA, WOHL = "ja", "vermutlich"
 
 ANBIETER = [
     # Deutschland
-    *_a("gmx.de", 1, "https://register.gmx.net/"),
-    *_a("web.de", 1, "https://register.web.de/"),
-    *_a("freenet.de", 1, "https://email.freenet.de/tarife"),
-    *_a("t-online.de", 1, "https://www.t-online.de/"),
-    *_a("mail.de", 1, "https://mail.de/"),
-    *_a("directbox.com", 1.5, "https://www.directbox.com/"),
-    *_a("eclipso.de", 4, "https://www.eclipso.de/"),
-    *_a("ok.de", None, "https://www.ok.de/"),
-    *_a("dismail.de", 2, "https://dismail.de/"),
-    *_a("tutamail.com tutanota.com tutanota.de tuta.io keemail.me", 1, "https://app.tuta.com/signup"),
+    *_a("eclipso.de", 4, JA, "nein", "https://www.eclipso.de/signup/tariff-5"),
+    *_a("gmx.de", 1, JA, "ja", "https://register.gmx.net/"),
+    *_a("web.de", 1, JA, "ja", "https://register.web.de/"),
+    *_a("t-online.de", 1, JA, "ja", "https://www.telekom.de/e-mail"),
+    *_a("mail.de", 1, JA, None, "https://signup.mail.de/de/"),
+    *_a("freenet.de", 1, WOHL, "evtl", "https://email.freenet.de/tarife"),
+    *_a("ok.de", None, WOHL, None, "https://www.ok.de/"),
     # International
-    *_a("gmail.com", 15, "https://accounts.google.com/signup", regel=GMAIL),
-    *_a("outlook.com hotmail.com", 15, "https://signup.live.com/", "microsoft"),
-    *_a("yahoo.com", 20, "https://login.yahoo.com/account/create"),
-    *_a("aol.com", None, "https://login.aol.com/account/create"),
-    *_a("icloud.com", 5, "https://www.icloud.com/mail", hinweis="nur mit Apple-Gerät"),
-    *_a("proton.me", 1, "https://account.proton.me/mail/signup"),
-    *_a("ik.me etik.com ikmail.com", 20, "https://www.infomaniak.com/de/gratis-email"),
-    *_a("zohomail.com zohomail.eu", 5, "https://www.zoho.com/mail/"),
-    *_a("vivaldi.net", 5, "https://login.vivaldi.net/profile/id/signup"),
-    *_a("murena.io", 1, "https://murena.com/workspace/"),
-    *_a("disroot.org", 1, "https://disroot.org/en/services/email", hinweis="Anmeldung wird von Hand freigegeben"),
-    *_a("mailfence.com", 0.5, "https://mailfence.com/"),
-    *_a("mailo.com", None, "https://www.mailo.com/"),
-    *_a("mail.fr", 1, "https://www.mail.fr/"),
-    # Italien, Polen, Tschechien, Slowakei, Ungarn, Bulgarien
-    *_a("libero.it", 1.2, "https://registrazione.libero.it/", regel=LIBERO),
-    *_a("virgilio.it", None, "https://registrazione.virgilio.it/", regel=LIBERO),
-    *_a("op.pl onet.pl vp.pl onet.eu", None, "https://poczta.onet.pl/"),
-    *_a("wp.pl", None, "https://poczta.wp.pl/", "hand"),
-    *_a("interia.pl", None, "https://konto-pocztowe.interia.pl/"),
-    *_a("seznam.cz email.cz post.cz spoluzaci.cz", None, "https://registrace.seznam.cz/"),
-    *_a("azet.sk", None, "https://registracia.azet.sk/", "azet"),
-    *_a("freemail.hu", None, "https://freemail.hu/"),
-    *_a("dir.bg", None, "https://mail.dir.bg/"),
-    # Osteuropa
-    *_a("yandex.com", None, "https://passport.yandex.com/registration", hinweis=RU),
-    *_a("mail.ru inbox.ru list.ru bk.ru internet.ru", None, "https://account.mail.ru/signup", "mailru", RU),
-    *_a("rambler.ru ro.ru myrambler.ru autorambler.ru", None, "https://id.rambler.ru/", hinweis=RU),
-    *_a("i.ua ua.fm email.ua", None, "https://www.i.ua/", hinweis=UA),
-    *_a("meta.ua", None, "https://meta.ua/", hinweis=UA),
-    *_a("online.ua", None, "https://online.ua/", hinweis=UA),
-    # Asien
-    *_a("naver.com", None, "https://nid.naver.com/user2/join/agree", hinweis="koreanischer Anbieter, Handynummer nötig"),
-    *_a("qq.com foxmail.com", None, "https://mail.qq.com/", hinweis=CN),
-    *_a("163.com 126.com yeah.net", None, "https://mail.163.com/", hinweis=CN, regel=NETEASE),
-    *_a("aliyun.com", None, "https://mail.aliyun.com/", hinweis=CN),
+    *_a("murena.io", 1, JA, "nein", "https://murena.io/signup"),
+    *_a("vivaldi.net", 5, JA, "nein", "https://login.vivaldi.net/profile/id/signup",
+        hinweis="Postfach wird erst nach einiger Aktivität im Konto freigeschaltet"),
+    *_a("mailo.com", 1, JA, None, "https://www.mailo.com/mailo/auth/create.php",
+        hinweis="Gratis-Konto nicht zum Anmelden bei anderen Diensten erlaubt"),
+    *_a("mail.fr", 1, JA, None, "https://signup.mail.fr/fr/"),
+    *_a("ik.me etik.com ikmail.com", 20, JA, "ja", "https://www.infomaniak.com/de/gratis-email"),
+    *_a("gmail.com", 15, JA, "evtl", "https://accounts.google.com/signup", regel=GMAIL),
+    *_a("outlook.com hotmail.com", 15, JA, "evtl", "https://signup.live.com/", "microsoft"),
+    *_a("yahoo.com", 20, JA, "ja", "https://login.yahoo.com/account/create"),
+    *_a("aol.com", None, JA, "ja", "https://login.aol.com/account/create"),
+    *_a("icloud.com", 5, JA, "ja", "https://www.icloud.com/mail", hinweis="nur mit Apple-Gerät"),
+    # Italien, Polen, Tschechien, Ungarn
+    *_a("libero.it", 1.2, WOHL, None, "https://registrazione.libero.it/", regel=LIBERO),
+    *_a("virgilio.it", None, WOHL, None, "https://registrazione.virgilio.it/", regel=LIBERO),
+    *_a("wp.pl", None, WOHL, None, "https://poczta.wp.pl/", "hand"),
+    *_a("interia.pl", None, WOHL, None, "https://konto-pocztowe.interia.pl/"),
+    *_a("seznam.cz email.cz post.cz spoluzaci.cz", None, WOHL, "evtl", "https://registrace.seznam.cz/"),
+    *_a("freemail.hu", None, WOHL, "evtl", "https://accounts.freemail.hu/a/register"),
+    # Russland, Asien
+    *_a("rambler.ru ro.ru myrambler.ru autorambler.ru", None, WOHL, "evtl", "https://id.rambler.ru/",
+        hinweis="russischer Anbieter"),
+    *_a("naver.com", None, WOHL, "ja", "https://nid.naver.com/user2/join/agree", hinweis="koreanischer Anbieter"),
+    *_a("qq.com foxmail.com", None, WOHL, "ja", "https://mail.qq.com/", hinweis=CN),
+    *_a("163.com 126.com yeah.net", None, WOHL, "ja", "https://mail.163.com/", hinweis=CN, regel=NETEASE),
 ]

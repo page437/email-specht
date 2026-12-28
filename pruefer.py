@@ -7,8 +7,6 @@ import string
 import subprocess
 import threading
 import time
-import urllib.error
-import urllib.parse
 import urllib.request
 from http.cookiejar import CookieJar
 
@@ -215,20 +213,6 @@ def hole(url, daten=None, kopf=None, o=None):
         return a.read().decode("utf-8", "replace")
 
 
-def mailru(domain, name):
-    d = json.loads(hole("https://account.mail.ru/api/v1/user/exists?" +
-                        urllib.parse.urlencode({"email": f"{name}@{domain}"})))
-    da = d.get("body", {}).get("exists") if isinstance(d.get("body"), dict) else None
-    return (BELEGT if da else FREI if da is False else UNKLAR), "Registrierungsseite"
-
-
-def azet(domain, name):
-    d = json.loads(hole("https://registracia.azet.sk/check-username?" + urllib.parse.urlencode({"nick": name})))
-    if d.get("available") is True:
-        return FREI, "Registrierungsseite"
-    return (BELEGT if d.get("reason") == "taken" else UNKLAR), "Registrierungsseite"
-
-
 def microsoft(domain, name):
     o = oeffner()
     seite = hole("https://signup.live.com/signup", o=o)
@@ -249,7 +233,7 @@ def hand(domain, name):
     return UNKLAR, "Server verrät nicht, welche Adressen es gibt"
 
 
-WEGE = {"smtp": smtp, "hand": hand, "mailru": mailru, "azet": azet, "microsoft": microsoft}
+WEGE = {"smtp": smtp, "hand": hand, "microsoft": microsoft}
 
 
 def pruefe(domain, name, weg="smtp"):

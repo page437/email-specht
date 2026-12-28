@@ -17,9 +17,10 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from anbieter import ANBIETER
 from pruefer import BELEGT, FREI, UNKLAR, helo_name, pruefe
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 ORDNER = pathlib.Path(__file__).resolve().parent
 UMLAUTE = str.maketrans({"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss", " ": "."})
+TELEFON = {"nein": "nein", "evtl": "evtl.", "ja": "ja", None: "?"}
 REIHE = {FREI: 0, UNKLAR: 1, BELEGT: 2}
 _ein_lauf = threading.Lock()
 
@@ -32,7 +33,7 @@ def saeubern(roh):
 
 
 def _einer(a, name, schloss):
-    basis = {"domain": a["domain"], "gb": a["gb"], "link": a["link"], "hinweis": a.get("hinweis", "")}
+    basis = {k: a[k] for k in ("domain", "gb", "imap", "telefon", "link", "hinweis")}
     regel = a.get("regel")
     if regel and not re.fullmatch(regel[0], name):
         return {**basis, "status": BELEGT, "grund": "Name dort nicht erlaubt: " + regel[1]}
@@ -118,7 +119,8 @@ def terminal(roh):
         marke = f"{e['status']:<7}"
         if bunt:
             marke = farbe[e["status"]] + marke + "\033[0m"
-        print(f"{marke} {name + '@' + e['domain']:<42} {gb:>8}  {e['grund'][:70]}")
+        print(f"{marke} {name + '@' + e['domain']:<42} {gb:>8}  "
+              f"Telefon: {TELEFON[e['telefon']]:<7} IMAP/SMTP: {e['imap']:<11} {e['grund'][:60]}")
     print(", ".join(f"{sum(e['status'] == s for e in liste)} {s}" for s in (FREI, BELEGT, UNKLAR)))
 
 

@@ -57,6 +57,11 @@ class Eingabe(unittest.TestCase):
         self.assertEqual(len({a["domain"] for a in ANBIETER}), len(ANBIETER))
         self.assertTrue(all(a["weg"] in p.WEGE and a["link"].startswith("https://") for a in ANBIETER))
 
+    def test_angaben(self):
+        for a in ANBIETER:
+            self.assertIn(a["imap"], ("ja", "vermutlich"))
+            self.assertIn(a["telefon"], email_specht.TELEFON)
+
     def test_sortierung(self):
         e = [{"status": s, "gb": g, "domain": "d"} for s, g in (("belegt", 20), ("frei", None), ("unklar", 9), ("frei", 5))]
         self.assertEqual([(x["status"], x["gb"]) for x in email_specht.sortiert(e)],
