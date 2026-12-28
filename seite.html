@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Email-Specht</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f3;--fl:#fff;--tx:#1e2420;--le:#5d665f;--li:#d9ddd6;--ak:#a3271f;--g:#17713a;--gb:#dff3e4;--y:#7a5600;--yb:#fcefc4;--r:#a3271f;--rb:#fbe2df}
+@media(prefers-color-scheme:dark){:root{--bg:#161a17;--fl:#1f2521;--tx:#e9ede9;--le:#a3aea6;--li:#364039;--ak:#d9584e;--g:#7fdc9c;--gb:#173d25;--y:#f3cd66;--yb:#43350d;--r:#ffa79f;--rb:#4c1f1b}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.45 system-ui,sans-serif}
+main{max-width:860px;margin:auto;padding:32px 16px}h1{margin:0;font-size:30px}p{color:var(--le);margin:4px 0 20px}
+form{display:flex;gap:8px;flex-wrap:wrap}input{flex:1 1 220px;min-width:0;font:inherit;font-size:20px;padding:11px 14px;border:1px solid var(--le);border-radius:8px;background:var(--fl);color:var(--tx)}
+button,select{font:inherit;border-radius:8px;border:1px solid var(--li);background:var(--fl);color:var(--tx);padding:8px 12px;cursor:pointer}
+form button{background:#a3271f;border-color:#a3271f;color:#fff;font-weight:600;padding:11px 24px}button:disabled{opacity:.55;cursor:wait}
+:focus-visible{outline:3px solid var(--ak);outline-offset:2px}
+#stand{min-height:26px;margin:14px 0 8px}#leiste{display:none;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}#leiste label{margin-left:auto}
+.f[aria-pressed=false]{opacity:.45}.frei{background:var(--gb);color:var(--g)}.unklar{background:var(--yb);color:var(--y)}.belegt{background:var(--rb);color:var(--r)}
+ul{list-style:none;margin:0;padding:0;background:var(--fl);border-radius:10px;overflow:hidden}
+li{display:grid;grid-template-columns:82px minmax(0,1fr) 76px;gap:12px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--li)}li:last-child{border:0}
+.m{border-radius:6px;padding:3px 0;text-align:center;font-weight:600;font-size:15px}.a{overflow-wrap:anywhere;font-weight:600}.a a{color:inherit}
+small{display:block;color:var(--le);font-weight:400}.gb{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+footer{color:var(--le);font-size:14px;margin-top:22px}
+</style></head><body><main>
+<h1>Email-Specht</h1><p>Wunschnamen eingeben und sehen, wo er als kostenlose E-Mail-Adresse noch frei ist.</p>
+<form><input id="name" aria-label="Wunschname" placeholder="Wunschname, z. B. baum" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus required maxlength="60"><button>Prüfen</button></form>
+<div id="stand" role="status"></div>
+<div id="leiste"><button class="f frei" data-s="frei" aria-pressed="true"></button><button class="f unklar" data-s="unklar" aria-pressed="true"></button><button class="f belegt" data-s="belegt" aria-pressed="true"></button>
+<label>Sortieren: <select id="art"><option value="farbe">Freie zuerst, dann GB</option><option value="gb">Nur nach GB</option><option value="name">Nach Anbieter</option></select></label></div>
+<ul id="liste"></ul>
+<footer>Grün: Postfach gibt es nicht. Endgültig entscheidet erst die Registrierung, denn Anbieter sperren manche Namen.<br>GB: kostenloser Speicher, „?“ heißt keine verlässliche Angabe gefunden.<br>Version {{VERSION}} · created by page437 with assistance from Claude</footer>
+</main><script>
+const $=s=>document.querySelector(s),reihe={frei:0,unklar:1,belegt:2},wort={frei:'frei',unklar:'unklar',belegt:'besetzt'};
+let daten=[],name='';
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function zeige(){
+ const an={};document.querySelectorAll('.f').forEach(b=>{const s=b.dataset.s;an[s]=b.getAttribute('aria-pressed')=='true';b.textContent=daten.filter(d=>d.status==s).length+' '+wort[s]});
+ const g=(a,b)=>(b.gb||0)-(a.gb||0),n=(a,b)=>a.domain.localeCompare(b.domain),art=$('#art').value;
+ const l=daten.filter(d=>an[d.status]).sort(art=='name'?n:art=='gb'?(a,b)=>g(a,b)||n(a,b):(a,b)=>reihe[a.status]-reihe[b.status]||g(a,b)||n(a,b));
+ $('#liste').replaceChildren(...l.map(d=>{const li=el('li'),a=el('div','a'),v=el('a','',name+'@'+d.domain);
+  v.href=d.link;v.target='_blank';v.rel='noopener noreferrer';v.title='Zum Anbieter';
+  a.append(v,el('small','',[d.status=='frei'?'':d.grund,d.hinweis].filter(Boolean).join(' · ')));
+  li.append(el('span','m '+d.status,wort[d.status]),a,el('span','gb',d.gb?String(d.gb).replace('.',',')+' GB':'? GB'));return li}))}
+document.querySelectorAll('.f').forEach(b=>b.onclick=()=>{b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!='true');zeige()});
+$('#art').onchange=zeige;
+$('form').onsubmit=async e=>{e.preventDefault();const k=$('form button');k.disabled=true;daten=[];name='';let anz=0,fehler='';zeige();$('#leiste').style.display='none';$('#stand').textContent='Klopfe an …';
+ try{const r=await fetch('/pruefen?name='+encodeURIComponent($('#name').value)),l=r.body.getReader(),t=new TextDecoder();let rest='';
+  for(;;){const{done,value}=await l.read();if(done)break;const z=(rest+t.decode(value,{stream:true})).split('\n');rest=z.pop();
+   for(const x of z){const d=JSON.parse(x);if(d.fehler)fehler=d.fehler;else if(d.anzahl){anz=d.anzahl;name=d.name;$('#leiste').style.display='flex'}else daten.push(d)}
+   if(anz){$('#stand').textContent=daten.length+' von '+anz+' geprüft';zeige()}}
+  $('#stand').textContent=fehler||(daten.length<anz?'Abgebrochen: '+daten.length+' von '+anz+' geprüft.':'Fertig: '+anz+' Adressen geprüft.');
+ }catch(x){$('#stand').textContent='Keine Verbindung zum Programm. Läuft es noch?'}
+ k.disabled=false};
+</script></body></html>
